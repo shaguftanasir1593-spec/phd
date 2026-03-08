@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Participant Distribution — Catalonia</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Source+Sans+3:wght@400;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Source Sans 3', sans-serif;
+    background: #fff;
+    color: #2c2c2c;
+  }
+
+  h1 {
+    font-family: 'Source Serif 4', serif;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    padding: 16px 20px 4px;
+    color: #1a1a1a;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #666;
+    padding-bottom: 12px;
+    font-style: italic;
+  }
+
+  .panels {
+    display: flex;
+    gap: 8px;
+    padding: 0 12px 12px;
+    height: calc(100vh - 90px);
+    min-height: 450px;
+  }
+
+  .panel {
+    position: relative;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .panel-label {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 1000;
+    background: rgba(255,255,255,0.92);
+    padding: 4px 10px;
+    font-family: 'Source Serif 4', serif;
+    font-weight: 700;
+    font-size: 13px;
+    border-radius: 3px;
+    color: #1a1a1a;
+    border: 1px solid #ddd;
+    pointer-events: none;
+  }
+
+  #map-spain { flex: 0.85; }
+  #map-catalonia { flex: 1; }
+  #map-barcelona { flex: 1; }
+
+  .map-inner { width: 100%; height: 100%; }
+
+  .site-label {
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: #1a1a1a;
+    white-space: nowrap;
+    background: rgba(255,255,255,0.88);
+    padding: 1px 5px;
+    border-radius: 2px;
+    border: 1px solid rgba(0,0,0,0.12);
+  }
+
+  .catalonia-badge {
+    font-family: 'Source Serif 4', serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #c62828;
+    background: rgba(255,255,255,0.9);
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+
+  .legend {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    z-index: 1000;
+    background: rgba(255,255,255,0.93);
+    padding: 8px 12px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+    font-size: 11px;
+    pointer-events: none;
+  }
+
+  .legend-title {
+    font-weight: 700;
+    margin-bottom: 4px;
+    font-size: 11px;
+  }
+
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 3px 0;
+  }
+
+  .legend-circle {
+    border-radius: 50%;
+    background: #c62828;
+    border: 1.5px solid #7f1d1d;
+    flex-shrink: 0;
+  }
+
+  .leaflet-control-attribution { font-size: 9px !important; }
+  .leaflet-control-zoom { display: none !important; }
+</style>
+</head>
+<body>
+
+<h1>Study Participant Distribution: First-Generation South Asian Immigrants (N = 181)</h1>
+<p class="subtitle">Participants recruited across 10 municipalities in Barcelona and Girona provinces, Catalonia, Spain</p>
+
+<div class="panels">
+  <div class="panel" id="map-spain">
+    <div class="panel-label">(A) Spain</div>
+    <div class="map-inner" id="spain-map"></div>
+  </div>
+  <div class="panel" id="map-catalonia">
+    <div class="panel-label">(B) Catalonia</div>
+    <div class="map-inner" id="catalonia-map"></div>
+    <div class="legend">
+      <div class="legend-title">Sample Size</div>
+      <div class="legend-row"><div class="legend-circle" style="width:10px;height:10px;"></div> n = 5</div>
+      <div class="legend-row"><div class="legend-circle" style="width:16px;height:16px;"></div> n = 15</div>
+      <div class="legend-row"><div class="legend-circle" style="width:24px;height:24px;"></div> n = 50</div>
+    </div>
+  </div>
+  <div class="panel" id="map-barcelona">
+    <div class="panel-label">(C) Barcelona Metropolitan Area</div>
+    <div class="map-inner" id="barcelona-map"></div>
+  </div>
+</div>
+
+<script>
+const sites = [
+  { name: "Barcelona",       n: 41, lat: 41.3874, lon: 2.1686 },
+  { name: "Badalona",        n: 8,  lat: 41.4493, lon: 2.2457 },
+  { name: "Besòs area",      n: 28, lat: 41.4167, lon: 2.2142 },
+  { name: "Sant Martí",      n: 11, lat: 41.4144, lon: 2.2018 },
+  { name: "Sant Pau",        n: 5,  lat: 41.4117, lon: 2.1743 },
+  { name: "El Masnou",       n: 14, lat: 41.4826, lon: 2.3115 },
+  { name: "L'Hospitalet",    n: 4,  lat: 41.3662, lon: 2.1165 },
+  { name: "Premià de Mar",   n: 8,  lat: 41.4947, lon: 2.3592 },
+  { name: "Cerdanyola",      n: 2,  lat: 41.4901, lon: 2.1387 },
+  { name: "Olot",            n: 51, lat: 42.1809, lon: 2.4892 },
+];
+
+const voyagerTile = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const lightTile = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+const tileAttr = '&copy; OpenStreetMap contributors &copy; CARTO';
+
+function radiusForN(n) {
+  return Math.sqrt(n) * 2.8;
+}
+
+function createMarker(site, showLabel, labelDir) {
+  const r = radiusForN(site.n);
+  const circle = L.circleMarker([site.lat, site.lon], {
+    radius: r,
+    fillColor: '#c62828',
+    color: '#7f1d1d',
+    weight: 1.5,
+    fillOpacity: 0.82,
+  });
+
+  if (showLabel) {
+    const dir = labelDir || 'right';
+    const tooltip = L.tooltip({
+      permanent: true,
+      direction: dir,
+      className: 'site-label',
+    });
+    tooltip.setContent(`${site.name} (n=${site.n})`);
+    circle.bindTooltip(tooltip);
+  }
+
+  return circle;
+}
+
+// ===== (A) Spain =====
+const spainMap = L.map('spain-map', {
+  zoomControl: false, dragging: false, scrollWheelZoom: false,
+  doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false,
+}).setView([39.8, -2.8], 6);
+
+L.tileLayer(voyagerTile, { attribution: tileAttr }).addTo(spainMap);
+
+// Catalonia highlight
+L.rectangle([[40.5, 0.15], [42.85, 3.35]], {
+  color: '#c62828', weight: 2.5, fillColor: '#c62828',
+  fillOpacity: 0.12, dashArray: '6,4',
+}).addTo(spainMap);
+
+L.marker([40.2, 0.8], {
+  icon: L.divIcon({
+    className: 'catalonia-badge', html: '← Catalonia',
+    iconSize: [100, 20], iconAnchor: [-5, 10],
+  })
+}).addTo(spainMap);
+
+L.circleMarker([41.39, 2.17], {
+  radius: 5, fillColor: '#c62828', color: '#7f1d1d',
+  weight: 1.5, fillOpacity: 0.9,
+}).addTo(spainMap);
+
+// ===== (B) Catalonia =====
+const catMap = L.map('catalonia-map', {
+  zoomControl: false, dragging: false, scrollWheelZoom: false,
+  doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false,
+}).setView([41.65, 1.8], 8);
+
+L.tileLayer(voyagerTile, { attribution: tileAttr }).addTo(catMap);
+
+sites.forEach(s => {
+  const showLabel = (s.name === 'Olot');
+  createMarker(s, showLabel, 'left').addTo(catMap);
+});
+
+L.rectangle([[41.32, 2.02], [41.55, 2.45]], {
+  color: '#1a1a1a', weight: 2, fillOpacity: 0, dashArray: '5,3',
+}).addTo(catMap);
+
+L.marker([41.30, 2.10], {
+  icon: L.divIcon({
+    className: 'site-label', html: 'See panel C →',
+    iconSize: [82, 16], iconAnchor: [0, -2],
+  })
+}).addTo(catMap);
+
+// ===== (C) Barcelona Metro =====
+const bcnMap = L.map('barcelona-map', {
+  zoomControl: false, dragging: false, scrollWheelZoom: false,
+  doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false,
+}).setView([41.43, 2.22], 12);
+
+L.tileLayer(lightTile, { attribution: tileAttr }).addTo(bcnMap);
+
+const labelDirs = {
+  "Barcelona": "left", "Badalona": "right", "Besòs area": "right",
+  "Sant Martí": "right", "Sant Pau": "left", "El Masnou": "left",
+  "L'Hospitalet": "left", "Premià de Mar": "left", "Cerdanyola": "left",
+};
+
+sites.filter(s => s.name !== 'Olot').forEach(s => {
+  createMarker(s, true, labelDirs[s.name]).addTo(bcnMap);
+});
+</script>
+</body>
+</html>
